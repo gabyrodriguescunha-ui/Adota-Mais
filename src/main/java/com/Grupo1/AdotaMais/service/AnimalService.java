@@ -37,11 +37,11 @@ public class AnimalService {
         novoAnimal.setLocalizacao(animal.getLocalizacao());
         novoAnimal.setFotoURL(animal.getFotoURL());
 
-        if (animal.getNome() == null || animal.getNome().isEmpty()){
+        if (animal.getNome() == null || animal.getNome().isBlank()){
             throw new ErroDeValidacaoException("O nome do animal tem que ser preenchido");
         }
         if (repository.existsByNome(animal.getNome())) {
-            throw new ErroDeValidacaoException("Nome já cadastrado");
+            throw new RecursoNaoEncontradoException("Nome já cadastrado");
         }
         if (animal.getEspecie() == null || animal.getEspecie().isBlank()) {
             throw new ErroDeValidacaoException("A espécie do animal deve ser preenchida");
@@ -52,9 +52,10 @@ public class AnimalService {
         return repository.save(novoAnimal);
         }
     //======================READ==========================
-        public Animal readById(Long id){
-        return repository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Animal não encontrado.");
-        }
+    public Animal readById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Animal não encontrado."));}
+
         public List<Animal> readAll() {return repository.findAll();}
 
     //=====================UPDATE========================
