@@ -19,7 +19,7 @@ public class Animal {
     private String nome;
     private String raca;
     @Column(nullable = false)
-    private String especime;
+    private String especie;
     private int idade;
     private String sexo;
     private String porte;
