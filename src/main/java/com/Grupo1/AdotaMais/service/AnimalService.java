@@ -16,11 +16,10 @@ import java.util.List;
 public class AnimalService {
     @Autowired
     private final AnimalRepository repository;
-    private final SolicitacaoAdocaoRepository solicitacaoAdocaoRepository;
-    public AnimalService (AnimalRepository repository,
-                          SolicitacaoAdocaoRepository solicitacaoAdocaoRepository){
+
+    public AnimalService (AnimalRepository repository){
         this.repository = repository;
-        this.solicitacaoAdocaoRepository = solicitacaoAdocaoRepository;
+
     }
 
     //====================CREATE=======================
@@ -38,7 +37,7 @@ public class AnimalService {
         novoAnimal.setFotoURL(animal.getFotoURL());
 
         if (animal.getNome() == null || animal.getNome().isEmpty()){
-            throw new ErroDeValidacaoException("O nome do animal tem que ser preenchido");
+            throw new ErroDeValidacaoException("O nome do animal deve ser preenchido");
         }
         if (repository.existsByNome(animal.getNome())) {
             throw new ErroDeValidacaoException("Nome já cadastrado");
@@ -52,10 +51,16 @@ public class AnimalService {
         return repository.save(novoAnimal);
         }
     //======================READ==========================
-        public Animal readById(Long id){
-        return repository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Animal não encontrado.");
-        }
-        public List<Animal> readAll() {return repository.findAll();}
+    public Animal readById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() ->
+                        new RecursoNaoEncontradoException(
+                                "Animal não encontrado."
+                        )
+                );}
+
+        public List<Animal> readAll() {
+        return repository.findAll();}
 
     //=====================UPDATE========================
         public Animal update (Animal animalAtualizado){
@@ -70,6 +75,7 @@ public class AnimalService {
         animal.setStatus(animalAtualizado.getStatus());
         animal.setLocalizacao(animalAtualizado.getLocalizacao());
         animal.setFotoURL(animalAtualizado.getFotoURL());
+
         return repository.save(animal);
         }
     //===================DELETE============================

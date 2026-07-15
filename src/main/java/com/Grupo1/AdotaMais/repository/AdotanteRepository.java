@@ -11,4 +11,7 @@ import java.util.Optional;
 public interface AdotanteRepository extends JpaRepository <Adotante,Long> {
     Optional<Adotante> findByCpf(String cpf);
     boolean existsByNome (String nome);
+    boolean existsByCpf(String cpf);
+    boolean existsByEmail(String email);
+    Optional<Object> findByid(long id);
 }
