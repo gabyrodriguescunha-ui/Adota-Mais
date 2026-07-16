@@ -71,6 +71,7 @@ public class AdotanteService {
     public List<Adotante> readAll() {
         return repository.findAll();
     }
+
     // ==================== UPDATE ====================
 public Adotante update(Adotante adotanteAtualizado){
        Adotante adotante = readById(adotanteAtualizado.getId());

@@ -9,15 +9,7 @@ import java.time.LocalDate;
 @Repository
 
 public interface SolicitacaoAdocaoRepository extends JpaRepository <SolicitacaoAdocao, Long> {
-    Long getAnimalId();
-
-    Long getAdotanteId();
 
     boolean existsByAnimalIdAndAdotanteId(Long animalId, Long adotanteId);
 
-    LocalDate getDataSolicitacao();
-
-    String getStatus();
-
-    String getObservacao();
 }

@@ -133,7 +133,8 @@ public class SolicitacaoAdocaoService {
         solicitacao.setDataSolicitacao(solicitacaoAtualizada.getDataSolicitacao());
         solicitacao.setStatus(solicitacaoAtualizada.getStatus());
         solicitacao.setObservacao(solicitacaoAtualizada.getObservacao());
-        solicitacao.setAnimal(animal);solicitacao.setAdotante(adotante);
+        solicitacao.setAnimal(animal);
+        solicitacao.setAdotante(adotante);
 
         // Salva as alterações
         return repository.save(solicitacao);

@@ -23,7 +23,7 @@ public class Animal {
     private int idade;
     private String sexo;
     private String porte;
-    @Column(columnDefinition = "TEXTO")
+    @Column(columnDefinition = "TEXT")
     private String descricao;
     private String status;
     private String localizacao;
