@@ -107,5 +107,4 @@ public class GlobalHandler {
         detalhes.setTitle("Erro interno");
         return detalhes;
     }
-
 }
