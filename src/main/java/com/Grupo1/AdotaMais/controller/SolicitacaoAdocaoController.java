@@ -1,95 +1,113 @@
-//package com.Grupo1.AdotaMais.controller;
-//
-//import com.Grupo1.AdotaMais.model.SolicitacaoAdocao;
-//import com.Grupo1.AdotaMais.model.SolicitacaoAdocaoRequest;
-//import com.Grupo1.AdotaMais.service.SolicitacaoAdocaoService;
-//import org.springframework.web.bind.annotation.*;
-//
-//import java.util.List;
-//
-//@RestController
-//@RequestMapping("/solicitacao")
-//public class SolicitacaoAdocaoController {
-//
-//    private SolicitacaoAdocaoService solicitacaoAdocaoService;
-//
-//    public SolicitacaoAdocaoController(SolicitacaoAdocaoService solicitacaoAdocaoService){
-//      this.solicitacaoAdocaoService = solicitacaoAdocaoService;
-//    }
-//    //creat
-//    @PostMapping
-//    public SolicitacaoAdocao create(@RequestBody SolicitacaoAdocaoRequest solicitacaoAdocao){
-//        return solicitacaoAdocaoService.create(solicitacaoAdocao);
-//    }
-//    //update
-//    @PutMapping
-//    public SolicitacaoAdocao update(@PathVariable Long id, @RequestBody SolicitacaoAdocaoRequest solicitacaoAdocao) {
-//        return solicitacaoAdocaoService.update(id, solicitacaoAdocao);
-//    }
-//    //delete
-//    @DeleteMapping("/deletar/{id}")
-//    public void delete(@PathVariable Long id){
-//        solicitacaoAdocaoService.delete(id);
-//    }
-//    //read all
-//    @GetMapping
-//    public List<SolicitacaoAdocao> findAll(){
-//        return solicitacaoAdocaoService.readAll();
-//    }
-//    //read by id
-//    @GetMapping("/{id}")
-//    public SolicitacaoAdocao findyById(@PathVariable Long id){
-//        return solicitacaoAdocaoService.readById(id);
-//    }
-//}
-
 package com.Grupo1.AdotaMais.controller;
 
-import com.Grupo1.AdotaMais.model.SolicitacaoAdocao;
-import com.Grupo1.AdotaMais.model.SolicitacaoAdocaoRequest;
+import com.Grupo1.AdotaMais.model.*;
+import com.Grupo1.AdotaMais.repository.*;
 import com.Grupo1.AdotaMais.service.SolicitacaoAdocaoService;
+import jakarta.annotation.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map; // Para receber apenas o status
+import java.util.Optional;
 
 @RestController
-@RequestMapping("/solicitacao")
+@RequestMapping("/solicitacoes") // ✅ Padroniza o caminho base
 public class SolicitacaoAdocaoController {
 
     private final SolicitacaoAdocaoService solicitacaoAdocaoService;
+    private final AdotanteRepository adotanteRepository;
+    private final AnimalRepository animalRepository;
+    private final SolicitacaoAdocaoRepository solicitacaoRepository;
 
-    public SolicitacaoAdocaoController(SolicitacaoAdocaoService solicitacaoAdocaoService) {
+    public SolicitacaoAdocaoController(
+            SolicitacaoAdocaoService solicitacaoAdocaoService,
+            AdotanteRepository adotanteRepository,
+            AnimalRepository animalRepository,
+            SolicitacaoAdocaoRepository solicitacaoRepository // ✅ Mantido aqui
+    ) {
         this.solicitacaoAdocaoService = solicitacaoAdocaoService;
+        this.adotanteRepository = adotanteRepository;
+        this.animalRepository = animalRepository;
+        this.solicitacaoRepository = solicitacaoRepository; // ✅ Atribuição correta
     }
 
+    // ✅ Criação de solicitação (usada pelo formulário do site/app)
     @PostMapping
-    public ResponseEntity<SolicitacaoAdocao> create(@RequestBody SolicitacaoAdocaoRequest solicitacaoAdocao) {
-        SolicitacaoAdocao salvo = solicitacaoAdocaoService.create(solicitacaoAdocao);
-        return ResponseEntity.status(HttpStatus.CREATED).body(salvo);
+    public ResponseEntity<?> criarSolicitacao(@RequestBody SolicitacaoFrontDTO dto) {
+        try {
+            Adotante adotante = new Adotante();
+            adotante.setNome(dto.getNomeInteressado());
+            adotante.setEmail(dto.getEmail());
+            adotante.setTelefone(dto.getTelefone());
+            adotante.setCpf(dto.getCpf() == null || dto.getCpf().isBlank() ? "" : dto.getCpf());
+            adotanteRepository.save(adotante);
+
+            Animal animal = animalRepository.findById(dto.getAnimalId())
+                    .orElseThrow(() -> new RuntimeException("Animal não encontrado! ID: " + dto.getAnimalId()));
+
+            SolicitacaoAdocao solicitacao = new SolicitacaoAdocao();
+            solicitacao.setDataSolicitacao(LocalDate.now());
+            solicitacao.setStatus("PENDENTE");
+            solicitacao.setObservacao(dto.getMotivacao());
+            solicitacao.setAnimal(animal);
+            solicitacao.setAdotante(adotante);
+
+            SolicitacaoAdocao salva = solicitacaoRepository.save(solicitacao);
+            return ResponseEntity.status(HttpStatus.CREATED).body(salva);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
+        }
     }
 
-    @PutMapping("/{id}") // ✅ Adicionado {id} que faltava
-    public ResponseEntity<SolicitacaoAdocao> update(
-            @PathVariable Long id,
-            @RequestBody SolicitacaoAdocaoRequest solicitacaoAdocao) {
-        return ResponseEntity.ok(solicitacaoAdocaoService.update(id, solicitacaoAdocao));
+    // ✅ Listar todas (usado pelo painel admin no JavaFX)
+    @GetMapping
+    public ResponseEntity<List<SolicitacaoAdocao>> findAll() {
+        return ResponseEntity.ok(solicitacaoRepository.findAll());
     }
 
-    @DeleteMapping("/{id}") // ✅ Removido /deletar
+    // ✅ Buscar por ID
+    @GetMapping("/{id}")
+    public ResponseEntity<SolicitacaoAdocao> findById(@PathVariable Long id) {
+        return solicitacaoRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // ✅ Atualizar APENAS o status (exatamente o que o JavaFX envia)
+    @PutMapping("/{id}")
+    public ResponseEntity<SolicitacaoAdocao> atualizarStatus(@PathVariable Long id, @RequestBody Map<String, String> dados) {
+        Optional<SolicitacaoAdocao> opt = solicitacaoRepository.findById(id);
+
+        if (opt.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        SolicitacaoAdocao solicitacao = opt.get();
+        String novoStatus = dados.get("status");
+
+        if (novoStatus != null && !novoStatus.isBlank()) {
+            solicitacao.setStatus(novoStatus.toUpperCase());
+            solicitacaoRepository.save(solicitacao);
+            return ResponseEntity.ok(solicitacao);
+        }
+
+        return ResponseEntity.badRequest().build();
+    }
+
+    // ✅ Excluir
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
+        if (!solicitacaoRepository.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
         solicitacaoAdocaoService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping
-    public List<SolicitacaoAdocao> findAll() {
-        return solicitacaoAdocaoService.readAll();
-    }
-
-    @GetMapping("/{id}") // ✅ Corrigido nome do método
-    public SolicitacaoAdocao findById(@PathVariable Long id) {
-        return solicitacaoAdocaoService.readById(id);
-    }
+    // ❌ REMOVIDO: Método duplicado de criação que conflitava
 }

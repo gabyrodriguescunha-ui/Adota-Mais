@@ -19,7 +19,7 @@ public class Adotante {
     private Long id;
     @Column (nullable = false)
     private String nome;
-    @Column (nullable = false,unique = true,length = 11)
+    @Column (nullable = true)
     private String cpf;
     private String telefone;
     @Column (nullable = false, unique = true)

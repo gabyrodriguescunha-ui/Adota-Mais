@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 public class Animal {
     @Id
     @GeneratedValue (strategy = GenerationType.AUTO)
-    private Long Id;
+    private Long id;
     @Column(nullable = false)
     private String nome;
     private String raca;
