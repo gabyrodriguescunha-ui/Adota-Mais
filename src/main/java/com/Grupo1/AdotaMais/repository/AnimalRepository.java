@@ -26,6 +26,5 @@ public interface AnimalRepository extends JpaRepository<Animal, Long> {
 
     List<Animal> findByStatus(String status);
 
-    // ❌ Removido: existsByNome — não é uma regra válida de negócio
-    // Se precisar de unicidade, seria algo como nome + espécie, mas só nome não faz sentido
+
 }
