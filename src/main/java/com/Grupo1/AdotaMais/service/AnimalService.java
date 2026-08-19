@@ -1,11 +1,12 @@
-
 package com.Grupo1.AdotaMais.service;
 
 import com.Grupo1.AdotaMais.exception.ErroDeValidacaoException;
 import com.Grupo1.AdotaMais.exception.RecursoNaoEncontradoException;
 import com.Grupo1.AdotaMais.model.Animal;
 import com.Grupo1.AdotaMais.model.AnimalRequest;
+import com.Grupo1.AdotaMais.model.SolicitacaoAdocao;
 import com.Grupo1.AdotaMais.repository.AnimalRepository;
+import com.Grupo1.AdotaMais.repository.SolicitacaoAdocaoRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,15 +15,18 @@ import java.util.List;
 public class AnimalService {
 
     private final AnimalRepository repository;
+    private final SolicitacaoAdocaoRepository solicitacaoRepository;
 
-    public AnimalService(AnimalRepository repository) {
+    public AnimalService(AnimalRepository repository,
+                         SolicitacaoAdocaoRepository solicitacaoRepository) {
         this.repository = repository;
+        this.solicitacaoRepository = solicitacaoRepository;
     }
 
     // ==================== CREATE ====================
     public Animal create(AnimalRequest animal) {
 
-        // ✅ Validações ANTES de criar o objeto
+        // Validações ANTES de criar o objeto
         if (animal.getNome() == null || animal.getNome().isBlank()) {
             throw new ErroDeValidacaoException("O nome do animal deve ser preenchido");
         }
@@ -33,7 +37,7 @@ public class AnimalService {
             throw new ErroDeValidacaoException("A idade do animal não pode ser negativa");
         }
 
-        // ✅ Cria e popula objeto
+
         Animal novoAnimal = new Animal();
         novoAnimal.setNome(animal.getNome());
         novoAnimal.setRaca(animal.getRaca());
@@ -63,7 +67,7 @@ public class AnimalService {
     public Animal update(Long id, AnimalRequest animalAtualizado) {
         Animal animal = readById(id);
 
-        // ✅ Validações no update
+        // Validações no update
         if (animalAtualizado.getNome() == null || animalAtualizado.getNome().isBlank()) {
             throw new ErroDeValidacaoException("O nome do animal deve ser preenchido");
         }
@@ -74,7 +78,7 @@ public class AnimalService {
             throw new ErroDeValidacaoException("A idade do animal não pode ser negativa");
         }
 
-        // ✅ Atualiza dados
+        // Atualiza dados
         animal.setNome(animalAtualizado.getNome());
         animal.setRaca(animalAtualizado.getRaca());
         animal.setEspecie(animalAtualizado.getEspecie());
@@ -92,6 +96,13 @@ public class AnimalService {
     // ==================== DELETE ====================
     public void delete(Long id) {
         Animal animal = readById(id);
+        List<SolicitacaoAdocao> solicitacoes =
+                solicitacaoRepository.findByAnimalId(id);
+
+        if (!solicitacoes.isEmpty()) {
+            solicitacaoRepository.deleteAll(solicitacoes);
+        }
+
         repository.delete(animal);
     }
 }

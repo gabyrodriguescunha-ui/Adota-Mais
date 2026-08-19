@@ -4,9 +4,13 @@ import com.Grupo1.AdotaMais.model.SolicitacaoAdocao;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface SolicitacaoAdocaoRepository extends JpaRepository<SolicitacaoAdocao, Long> {
 
     boolean existsByAnimalIdAndAdotanteId(Long animalId, Long adotanteId);
+
+    List<SolicitacaoAdocao> findByAnimalId(Long animalId);
 
 }

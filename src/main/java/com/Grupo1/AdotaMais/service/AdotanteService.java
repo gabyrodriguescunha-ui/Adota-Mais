@@ -135,7 +135,7 @@ public class AdotanteService {
             throw new RecursoDuplicadoException("E-mail já cadastrado");
         }
 
-        // ✅ Agora cria e popula o objeto
+
         Adotante novoAdotante = new Adotante();
         novoAdotante.setNome(adotante.getNome());
         novoAdotante.setCpf(adotante.getCpf());
@@ -157,11 +157,11 @@ public class AdotanteService {
     }
 
     // ==================== UPDATE ====================
-    // ✅ Alinhado com Controller: recebe id + DTO
+    // Alinhado com Controller: recebe id + DTO
     public Adotante update(Long id, AdotanteRequest adotanteAtualizado) {
         Adotante adotante = readById(id);
 
-        // ✅ Validações no update também
+        // Validações no update também
         if (adotanteAtualizado.getNome() == null || adotanteAtualizado.getNome().isBlank()) {
             throw new ErroDeValidacaoException("O nome deve ser preenchido");
         }
@@ -171,7 +171,7 @@ public class AdotanteService {
         if (adotanteAtualizado.getCpf().length() != 11) {
             throw new ErroDeValidacaoException("O CPF deve possuir 11 números");
         }
-        // ✅ Verifica duplicidade só se o dado for diferente do atual
+        //  Verifica duplicidade só se o dado for diferente do atual
         if (!adotante.getCpf().equals(adotanteAtualizado.getCpf())
                 && repository.existsByCpf(adotanteAtualizado.getCpf())) {
             throw new RecursoDuplicadoException("CPF já cadastrado para outro adotante");
@@ -184,7 +184,7 @@ public class AdotanteService {
             throw new RecursoDuplicadoException("E-mail já cadastrado para outro adotante");
         }
 
-        // ✅ Atualiza os dados
+        // Atualiza os dados
         adotante.setNome(adotanteAtualizado.getNome());
         adotante.setCpf(adotanteAtualizado.getCpf());
         adotante.setTelefone(adotanteAtualizado.getTelefone());

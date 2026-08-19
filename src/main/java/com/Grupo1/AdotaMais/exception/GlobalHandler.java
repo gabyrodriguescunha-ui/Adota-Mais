@@ -97,7 +97,7 @@ public class GlobalHandler {
         return detalhes;
     }
 
-    // ✅ NOVO: Trata qualquer erro inesperado do sistema
+    // Trata qualquer erro inesperado do sistema
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleErroInterno(Exception erro) {
         ProblemDetail detalhes = ProblemDetail.forStatusAndDetail(

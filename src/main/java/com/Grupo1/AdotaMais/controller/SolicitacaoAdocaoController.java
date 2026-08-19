@@ -8,13 +8,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map; // Para receber apenas o status
 import java.util.Optional;
 
 @RestController
-@RequestMapping("/solicitacoes") // ✅ Padroniza o caminho base
+@RequestMapping("/solicitacao") // ✅ Padroniza o caminho base
 public class SolicitacaoAdocaoController {
 
     private final SolicitacaoAdocaoService solicitacaoAdocaoService;
@@ -37,40 +36,48 @@ public class SolicitacaoAdocaoController {
     // ✅ Criação de solicitação (usada pelo formulário do site/app)
     @PostMapping
     public ResponseEntity<?> criarSolicitacao(@RequestBody SolicitacaoFrontDTO dto) {
-        try {
-            Adotante adotante = new Adotante();
-            adotante.setNome(dto.getNomeInteressado());
-            adotante.setEmail(dto.getEmail());
-            adotante.setTelefone(dto.getTelefone());
-            adotante.setCpf(dto.getCpf() == null || dto.getCpf().isBlank() ? "" : dto.getCpf());
-            adotanteRepository.save(adotante);
 
-            Animal animal = animalRepository.findById(dto.getAnimalId())
-                    .orElseThrow(() -> new RuntimeException("Animal não encontrado! ID: " + dto.getAnimalId()));
+        String cpfLimpo = dto.getCpf() == null
+                ? ""
+                : dto.getCpf().replaceAll("[^0-9]", "");
 
-            SolicitacaoAdocao solicitacao = new SolicitacaoAdocao();
-            solicitacao.setDataSolicitacao(LocalDate.now());
-            solicitacao.setStatus("PENDENTE");
-            solicitacao.setObservacao(dto.getMotivacao());
-            solicitacao.setAnimal(animal);
-            solicitacao.setAdotante(adotante);
 
-            SolicitacaoAdocao salva = solicitacaoRepository.save(solicitacao);
-            return ResponseEntity.status(HttpStatus.CREATED).body(salva);
+        Adotante adotante = null;
 
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.badRequest().body("Erro: " + e.getMessage());
+        if (!cpfLimpo.isBlank()) {
+            adotante = adotanteRepository.findByCpf(cpfLimpo).orElse(null);
         }
+
+        if (adotante == null && dto.getEmail() != null && !dto.getEmail().isBlank()) {
+            adotante = adotanteRepository.findByEmail(dto.getEmail()).orElse(null);
+        }
+
+        if (adotante == null) {
+            Adotante novo = new Adotante();
+            novo.setNome(dto.getNomeInteressado());
+            novo.setEmail(dto.getEmail());
+            novo.setTelefone(dto.getTelefone());
+            novo.setCpf(cpfLimpo.isBlank() ? null : cpfLimpo);
+            adotante = adotanteRepository.save(novo);
+        }
+
+
+        SolicitacaoAdocaoRequest request = new SolicitacaoAdocaoRequest();
+        request.setAnimalId(dto.getAnimalId());
+        request.setAdotanteId(adotante.getId());
+        request.setObservacao(dto.getMotivacao());
+
+        SolicitacaoAdocao salva = solicitacaoAdocaoService.create(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(salva);
     }
 
-    // ✅ Listar todas (usado pelo painel admin no JavaFX)
+
     @GetMapping
     public ResponseEntity<List<SolicitacaoAdocao>> findAll() {
         return ResponseEntity.ok(solicitacaoRepository.findAll());
     }
 
-    // ✅ Buscar por ID
+    // Buscar por ID
     @GetMapping("/{id}")
     public ResponseEntity<SolicitacaoAdocao> findById(@PathVariable Long id) {
         return solicitacaoRepository.findById(id)
@@ -78,28 +85,51 @@ public class SolicitacaoAdocaoController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // ✅ Atualizar APENAS o status (exatamente o que o JavaFX envia)
     @PutMapping("/{id}")
-    public ResponseEntity<SolicitacaoAdocao> atualizarStatus(@PathVariable Long id, @RequestBody Map<String, String> dados) {
-        Optional<SolicitacaoAdocao> opt = solicitacaoRepository.findById(id);
+    public ResponseEntity<SolicitacaoAdocao> atualizarStatus(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> dados) {
+
+        Optional<SolicitacaoAdocao> opt =
+                solicitacaoRepository.findById(id);
 
         if (opt.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
 
         SolicitacaoAdocao solicitacao = opt.get();
+
         String novoStatus = dados.get("status");
 
-        if (novoStatus != null && !novoStatus.isBlank()) {
-            solicitacao.setStatus(novoStatus.toUpperCase());
-            solicitacaoRepository.save(solicitacao);
-            return ResponseEntity.ok(solicitacao);
+        if (novoStatus == null || novoStatus.isBlank()) {
+            return ResponseEntity.badRequest().build();
         }
 
-        return ResponseEntity.badRequest().build();
+        novoStatus = novoStatus.toUpperCase();
+
+        // Atualiza a solicitação
+        solicitacao.setStatus(novoStatus);
+
+        // Se a solicitação foi aprovada o animal também passa a ser ADOTADO.
+
+        if ("APROVADA".equals(novoStatus)) {
+
+            Animal animal = solicitacao.getAnimal();
+
+            if (animal != null) {
+
+                animal.setStatus("ADOTADO");
+
+                animalRepository.save(animal);
+            }
+        }
+
+        solicitacaoRepository.save(solicitacao);
+
+        return ResponseEntity.ok(solicitacao);
     }
 
-    // ✅ Excluir
+    // Excluir
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         if (!solicitacaoRepository.existsById(id)) {
@@ -109,5 +139,4 @@ public class SolicitacaoAdocaoController {
         return ResponseEntity.noContent().build();
     }
 
-    // ❌ REMOVIDO: Método duplicado de criação que conflitava
 }

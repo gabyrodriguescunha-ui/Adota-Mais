@@ -196,12 +196,12 @@ public class SolicitacaoAdocaoService {
         Adotante adotante = adotanteRepository.findById(solicitacao.getAdotanteId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Adotante não encontrado."));
 
-        // ✅ Verifica duplicidade
+        // Verifica duplicidade
         if (repository.existsByAnimalIdAndAdotanteId(solicitacao.getAnimalId(), solicitacao.getAdotanteId())) {
             throw new RecursoDuplicadoException("Este adotante já possui uma solicitação para este animal.");
         }
 
-        // ✅ Regra de negócio: só permite solicitar animais disponíveis
+        // Regra de negócio: só permite solicitar animais disponíveis
         if (!"DISPONIVEL".equalsIgnoreCase(animal.getStatus())) {
             throw new ErroDeValidacaoException("Este animal não está disponível para adoção.");
         }
@@ -243,7 +243,7 @@ public class SolicitacaoAdocaoService {
         Adotante adotante = adotanteRepository.findById(solicitacaoAtualizada.getAdotanteId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Adotante não encontrado."));
 
-        // ✅ Verifica duplicidade APENAS se trocou animal ou adotante
+        // Verifica duplicidade APENAS se trocou animal ou adotante
         if (!solicitacao.getAnimal().getId().equals(solicitacaoAtualizada.getAnimalId())
                 || !solicitacao.getAdotante().getId().equals(solicitacaoAtualizada.getAdotanteId())) {
             if (repository.existsByAnimalIdAndAdotanteId(solicitacaoAtualizada.getAnimalId(), solicitacaoAtualizada.getAdotanteId())) {
